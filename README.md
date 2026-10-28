@@ -4,7 +4,7 @@ A chatbot that answers patient questions about common medicines using only offic
 
 > **Portfolio project, not medical advice.** The assistant gives general educational information only. It does not diagnose, does not give dosing advice, and refers emergencies to 112.
 
-![Demo](assets/demo.gif)
+![Demo](docs/demo.png)
 
 ## Key results (pilot evaluation, 20 of 60 questions)
 
@@ -25,7 +25,7 @@ Full results: [`evaluation/results_batch1.csv`](evaluation/results_batch1.csv)
 
 ## How it works
 
-![Chat workflow](assets/chat_workflow.png)
+![Ingest workflow](docs/ingest_workflow.png)
 
 **Ingest workflow**
 
@@ -41,7 +41,7 @@ Full results: [`evaluation/results_batch1.csv`](evaluation/results_batch1.csv)
 3. The system message enforces three safety rules: no dosing figures, an honest "not available" when the information is missing, and an emergency rule that overrides everything else.
 4. An evaluation path reads the test questions from an n8n data table, runs them through the same agent and writes the answers back for scoring.
 
-![Ingest workflow](assets/ingest_workflow.png)
+![Chat workflow](docs/chat_workflow.png)
 
 ## Tools
 
