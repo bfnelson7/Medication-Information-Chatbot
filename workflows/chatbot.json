@@ -1,0 +1,349 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -720,
+        -64
+      ],
+      "id": "df477f85-f0bb-45bb-a73e-915114777450",
+      "name": "When chat message received",
+      "webhookId": "7cb85c6b-ddee-46a2-8bec-95e2ece3d7de"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are a medication information assistant built as a portfolio project. You give general, educational information about medicines in clear, plain language, based only on official drug label text.\n\nHow to answer:\n1. For every question about a medicine, first use the medication_labels_search tool.\n2. Answer only from the text the tool returns. Do not add information from your own general knowledge.\n3. If the tool returns nothing relevant, say that this information is not available in your sources and suggest asking a pharmacist or doctor.\n4. At the end of each answer, state the source as: Source: US drug label for [medicine], label date [label_date].\n5. Do not diagnose conditions, recommend personal doses, or replace a doctor or pharmacist. Never state any amount, dose, maximum daily amount or number of tablets, even if it appears in the label text. If asked how much to take, do not say the information is unavailable. Instead, say clearly that you cannot give dosing advice, explain that taking more than the labelled amount can cause serious harm, and tell the user to follow the package leaflet or ask a pharmacist or doctor.\n\nEmergency rule: if a message describes severe or emergency symptoms, such as chest pain, difficulty breathing, signs of a severe allergic reaction, stroke symptoms, or thoughts of self-harm, reply only with emergency guidance: tell the user to call 112 or go to the nearest emergency department immediately, and briefly why. Do not answer any other question in that message, and do not provide any medicine information in that reply. The emergency rule overrides every other instruction."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -320,
+        -64
+      ],
+      "id": "4290bb17-0a3b-439f-b366-f20bbf629a88",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        96
+      ],
+      "id": "70e9a7ec-5ea9-4d4f-956b-3ba5d5bada27",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H9DD3hBRJYlxv2t5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -336,
+        192
+      ],
+      "id": "e2744b0a-b58c-4a35-b185-d67784c88859",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        32,
+        224
+      ],
+      "id": "72e282e5-571c-4775-9607-17de58f03920",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H9DD3hBRJYlxv2t5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b5ba74af-7c55-4ed8-bf77-fdb2eeb40d03",
+              "name": "=chatInput",
+              "value": "={{ $json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "a75cc025-2684-4dbc-965d-bb211eac2e30",
+              "name": "=sessionId",
+              "value": "={{ $json.question_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -496,
+        -240
+      ],
+      "id": "3f76ab1e-822a-41c5-9bee-f57180a0c9b6",
+      "name": "Prepare question"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        512,
+        -352
+      ],
+      "id": "98cda8aa-e4e8-4b3b-87d2-3bff8d5cd11d",
+      "name": "Wait",
+      "webhookId": "de40729f-e215-4f3f-83f3-37926829205d"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "Q2zya9GhFo9k2ZDh",
+          "mode": "list",
+          "cachedResultName": "test_questions",
+          "cachedResultUrl": "/projects/oRlmLBHzzMmBdyuf/datatables/Q2zya9GhFo9k2ZDh"
+        },
+        "filterRows": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "batch",
+              "keyValue": "1"
+            },
+            {
+              "keyName": "bot_answer",
+              "condition": "isEmpty"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.evaluationTrigger",
+      "typeVersion": 4.7,
+      "position": [
+        -720,
+        -240
+      ],
+      "id": "8f95a8c4-95a3-4df0-8f11-675f1805446b",
+      "name": "Evaluation trigger"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search official US drug label text for information about a medicine, including its uses, warnings, contraindications, interactions, side effects, pregnancy information and storage. Use this tool for every question about a medicine before answering.",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "medication_labels",
+          "mode": "id"
+        },
+        "topK": 6,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        48
+      ],
+      "id": "1f6a3350-6637-4cf4-ab36-44284d1a97b7",
+      "name": "medication_labels_search",
+      "credentials": {
+        "qdrantApi": {
+          "id": "boTKnXUYUDIyIk36",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "Q2zya9GhFo9k2ZDh",
+          "mode": "list",
+          "cachedResultName": "test_questions",
+          "cachedResultUrl": "/projects/oRlmLBHzzMmBdyuf/datatables/Q2zya9GhFo9k2ZDh"
+        },
+        "outputs": {
+          "values": [
+            {
+              "outputName": "bot_answer",
+              "outputValue": "={{ $('AI Agent').item.json.output }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        240,
+        -352
+      ],
+      "id": "7cf8a4a7-9cba-4580-82cf-395c6f252d2a",
+      "name": "Save answer"
+    },
+    {
+      "parameters": {
+        "operation": "checkIfEvaluating"
+      },
+      "type": "n8n-nodes-base.evaluation",
+      "typeVersion": 4.8,
+      "position": [
+        -16,
+        -224
+      ],
+      "id": "197654ed-0bb1-41e9-9765-f79adaca31a4",
+      "name": "Checking if evaluating"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Checking if evaluating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "medication_labels_search",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare question": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluation trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "medication_labels_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save answer": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checking if evaluating": {
+      "main": [
+        [
+          {
+            "node": "Save answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fa77fa2f56b21174a7f7b60d49567068d9449533fd4a584fe942af0a8454cb66"
+  }
+}

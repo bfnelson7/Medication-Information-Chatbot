@@ -1,0 +1,296 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -32
+      ],
+      "id": "c65caf9e-93c1-46f7-ac7d-9a63a83aea54",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.fda.gov/drug/label.json?search=openfda.generic_name:\"{{ $json.generic_name }}\"&limit=1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        16,
+        -32
+      ],
+      "id": "9a39605c-6d42-49c8-9ec2-cb1208bcc403",
+      "name": "HTTP Request",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const medicines =[\n  'ibuprofen', 'acetaminophen', 'aspirin', 'naproxen', 'cetirizine',\n  'loratadine', 'omeprazole', 'metformin', 'amlodipine', 'atorvastatin',\n  'lisinopril', 'levothyroxine', 'amoxicillin', 'sertraline', 'warfarin'\n];\n\nreturn medicines.map(name=> ({json:{generic_name:name}}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        -32
+      ],
+      "id": "7b4cbd11-778b-4eeb-9f78-1ab36c5c509a",
+      "name": "generic_name"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sections = {\n  purpose: 'Purpose',\n  indications_and_usage: 'Uses',\n  boxed_warning: 'Boxed warning',\n  contraindications: 'Contraindications (who should not take it)',\n  warnings_and_cautions: 'Warnings and precautions',\n  warnings: 'Warnings',\n  do_not_use: 'Do not use',\n  ask_doctor: 'Ask a doctor before use if',\n  ask_doctor_or_pharmacist: 'Ask a doctor or pharmacist before use if',\n  stop_use: 'Stop use and ask a doctor if',\n  pregnancy_or_breast_feeding: 'Pregnancy or breastfeeding',\n  pregnancy: 'Pregnancy',\n  drug_interactions: 'Drug interactions',\n  adverse_reactions: 'Side effects',\n  storage_and_handling: 'Storage'\n};\n\nconst output = [];\n\nfor (const item of $input.all()) {\n  const label = item.json.results?.[0];\n  if (!label) continue;\n\n  const generic = label.openfda?.generic_name?.[0] ?? 'Unknown';\n  const brand = label.openfda?.brand_name?.[0] ?? '';\n\n  for (const [field, title] of Object.entries(sections)) {\n    if (!label[field]) continue;\n\n    output.push({\n      json: {\n        medicine: generic,\n        section: title,\n        set_id: label.set_id,\n        label_date: label.effective_time,\n        text: `Medicine: ${generic}${brand ? ` (brand example: ${brand})` : ''}\\nSection: ${title}\\n\\n${label[field].join(' ')}`\n      }\n    });\n  }\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -32
+      ],
+      "id": "db2d32a9-09fa-4db8-bea7-113a8fb9d45e",
+      "name": "Build documents"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        768,
+        240
+      ],
+      "id": "21dc24d9-6805-422a-81ba-45d856b899bb",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H9DD3hBRJYlxv2t5",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "=medicine",
+                "value": "={{ $json.medicine }}"
+              },
+              {
+                "name": "set_id",
+                "value": "={{ $json.set_id }}"
+              },
+              {
+                "name": "label_data",
+                "value": "={{ $json.label_date }}"
+              },
+              {
+                "name": "section",
+                "value": "={{ $json.section }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        176
+      ],
+      "id": "ad993dd2-2def-4428-aba5-34e0ac27a4cd",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 2000,
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        992,
+        336
+      ],
+      "id": "ba187280-b86a-4678-aa54-a1c6983c2a49",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "medication_labels",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        -16
+      ],
+      "id": "741d25d8-5482-4b8e-aecf-a3391dd8823e",
+      "name": "Qdrant Vector Store",
+      "credentials": {
+        "qdrantApi": {
+          "id": "boTKnXUYUDIyIk36",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        496,
+        -32
+      ],
+      "id": "7a9846a7-938a-4f1d-85ce-417113667a50",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "amount": 65
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        -48
+      ],
+      "id": "b4591bc8-0554-46bc-bd38-7ed33a97f27a",
+      "name": "Wait",
+      "webhookId": "43bf35f6-76ba-4f58-ab03-5a94d69b528c"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "generic_name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Build documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generic_name": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build documents": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fa77fa2f56b21174a7f7b60d49567068d9449533fd4a584fe942af0a8454cb66"
+  }
+}
